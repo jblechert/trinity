@@ -108,6 +108,9 @@ jobs:
       - name: Build dependencies
         run: |
           export PATH="$(brew --prefix bison)/bin:$(brew --prefix flex)/bin:$(brew --prefix gettext)/bin:$PATH"
+          # the FlexLexer.h matching Homebrew's flex, instead of the older one of the iOS SDK; Homebrew's include
+          # directory is only searched by default on Intel (/usr/local), not on Apple Silicon (/opt/homebrew)
+          export CPLUS_INCLUDE_PATH="$(brew --prefix flex)/include"
           # flex rejects the UTF-8 characters in KOpeningHours' scanner unless it reads its input byte-wise
           export LC_ALL=C
           tools/ios/build-deps.sh "$QT_ROOT_DIR" "$IOS_PREFIX"
