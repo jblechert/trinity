@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: CC0-1.0
 #
 # Build for iOS on GitHub's macOS runners, see docs/ios/PORTING.md.
-# Builds the dependencies and an unsigned app bundle for arm64 devices, and the same for the simulator,
-# where the app is started as a smoke test. For a release tag, the unsigned app is added to the release.
+# Builds the dependencies and an unsigned app bundle for arm64 devices, and the same for the arm64 simulator,
+# where the app is started as a smoke test. For a release tag, both are added to the release: the unsigned app for
+# devices, and the simulator app for services like Appetize, which run the simulator on Apple Silicon Macs.
 name: iOS
 
 on:
@@ -27,40 +28,74 @@ on:
 
 jobs:
   build:
-    # Intel runner: the Apple Silicon ones are frequently not available due to capacity constraints,
-    # and Xcode cross-compiles for iOS devices from either; the simulator slices of Qt for iOS are x86_64
-    runs-on: macos-15-intel
+    # Devices on the Intel runner, as the Apple Silicon ones are frequently not available due to capacity
+    # constraints and Xcode cross-compiles for iOS devices from either. The arm64 simulator app can only be
+    # started on Apple Silicon.
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 360
     permissions:
       contents: write # adding the app to a release
     strategy:
       fail-fast: false
       matrix:
-        platform: [device, simulator]
+        include:
+          - platform: device
+            runner: macos-15-intel
+          - platform: simulator
+            runner: macos-15
     env:
       IOS_PLATFORM: ${{ matrix.platform }}
       # The installed dependencies contain absolute paths, so they are built outside of the checkout,
       # whose path changes with the name of the repository. v2: since they moved there.
       IOS_PREFIX: /Users/runner/ios-prefix
-      DEPS_CACHE: ${{ matrix.platform == 'device' && 'ios-deps-v2' || 'ios-simulator-deps-v2' }}
+      # v3: Qt 6.12, arm64 simulator
+      DEPS_CACHE: ${{ matrix.platform == 'device' && 'ios-deps-v3' || 'ios-simulator-deps-v3' }}
+      QT_VERSION: '6.12.1'
+      QT_DIR: /Users/runner/Qt
+      # Qt 6.12 is built with the iOS 26 SDK
+      XCODE: /Applications/Xcode_26.3.app
       ARTIFACT: ${{ matrix.platform == 'device' && 'trinity-ios-unsigned' || 'trinity-ios-simulator' }}
       RELEASE: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || inputs.release }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install host tools
-        run: brew install ninja gettext gperf bison flex shared-mime-info
+      - name: Select Xcode
+        run: sudo xcode-select -s "$XCODE" && xcodebuild -version
 
-      - name: Install Qt for iOS
+      - name: Install host tools
+        run: brew install ninja gettext gperf bison flex shared-mime-info sevenzip
+
+      # the desktop Qt for the host tools, e.g. moc and qmlcachegen
+      - name: Install Qt for macOS
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.11.*'
+          version: ${{ env.QT_VERSION }}
           host: mac
-          target: ios
-          arch: ios
-          autodesktop: true
-          modules: 'qtpositioning qtlocation qtmultimedia qtshadertools qtimageformats qtwebsockets'
+          target: desktop
+          arch: clang_64
+          dir: /Users/runner
+          modules: 'qtpositioning qtmultimedia qtshadertools qtimageformats qtwebsockets'
+          set-env: false
           cache: true
+
+      - name: Restore Qt for iOS
+        id: qt-ios-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.QT_DIR }}/${{ env.QT_VERSION }}/ios
+          key: qt-ios-${{ env.QT_VERSION }}-${{ matrix.platform }}-v1
+
+      # since Qt 6.12, Qt for iOS has separate packages for devices and the simulator, which install-qt-action
+      # can't install yet
+      - name: Install Qt for iOS
+        if: steps.qt-ios-cache.outputs.cache-hit != 'true'
+        run: tools/ios/install-qt.sh "$QT_VERSION" "$QT_DIR" qtpositioning qtlocation qtmultimedia qtshadertools qtimageformats qtwebsockets
+
+      - name: Set Qt paths
+        run: |
+          echo "QT_ROOT_DIR=$QT_DIR/$QT_VERSION/ios" >> "$GITHUB_ENV"
+          echo "QT_HOST_PATH=$QT_DIR/$QT_VERSION/macos" >> "$GITHUB_ENV"
+          ls "$QT_DIR/$QT_VERSION"
 
       # keep partial progress between runs, so a failure doesn't mean starting over
       - name: Restore dependency build
@@ -93,6 +128,10 @@ jobs:
       - name: Package app bundle
         run: |
           mkdir -p ios-artifacts
+          # arm64 apps only start in the simulator when signed, an ad-hoc signature is enough
+          if [ "$IOS_PLATFORM" = simulator ]; then
+              codesign --force --deep --sign - --timestamp=none ios-build/bin/*.app
+          fi
           # ditto keeps the bundle structure (symlinks, permissions) intact
           ditto -c -k --keepParent ios-build/bin/*.app "ios-artifacts/$ARTIFACT.zip"
 
@@ -114,6 +153,13 @@ jobs:
           (cd ipa && ditto -c -k --keepParent Payload ../trinity-ios-unsigned.ipa)
           # the release is created right after pushing its tag, long before the app is built
           gh release upload "$RELEASE" trinity-ios-unsigned.ipa --clobber --repo "$GITHUB_REPOSITORY"
+
+      # the app bundle in a zip, as the iOS simulator and Appetize take it
+      - name: Add the simulator app to the release
+        if: matrix.platform == 'simulator' && env.RELEASE != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE" "ios-artifacts/$ARTIFACT.zip" --clobber --repo "$GITHUB_REPOSITORY"
 
       - name: Start the app in the simulator
         if: matrix.platform == 'simulator'

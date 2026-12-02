@@ -40,7 +40,7 @@ xcrun simctl bootstatus "$udid" -b > /dev/null
 # without a location, starting the app with the location permission granted takes about 20 seconds longer
 xcrun simctl location "$udid" set 52.5251,13.3694 || true
 
-# the simulator doesn't require signatures for x86_64 apps, but an ad-hoc one doesn't hurt
+# arm64 apps only start in the simulator when signed, an ad-hoc signature is enough
 codesign --force --sign - --timestamp=none "$APP"
 
 # the unified log has messages of the system frameworks (and Qt's, if it doesn't write to stderr)

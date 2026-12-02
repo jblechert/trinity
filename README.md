@@ -90,7 +90,9 @@ Rubber, made in Germany. Thank you!
 [releases page](https://github.com/jblechert/trinity/releases).
 
 For iOS, each release also has an unsigned app (`trinity-ios-unsigned.ipa`), which has to be signed before it can be
-installed, see [docs/ios/PORTING.md](docs/ios/PORTING.md).
+installed, see [docs/ios/PORTING.md](docs/ios/PORTING.md), and the app for the simulator on Apple Silicon Macs
+(`trinity-ios-simulator.zip`), e.g. to try it in the browser with [Appetize](https://appetize.io). Both need iOS 18 or
+later.
 
 Things to know before installing:
 

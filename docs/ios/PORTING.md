@@ -1,8 +1,10 @@
 # Porting this fork to iOS
 
 Status: the dependencies and the app build in CI (`.github/workflows/ios.yml`) as an unsigned app bundle for
-arm64 devices, uploaded as the `itinerary-ios-unsigned` workflow artifact, and for the simulator
-(`itinerary-ios-simulator`). The CI starts the simulator build in the iOS Simulator and uploads screenshots and logs
+arm64 devices, uploaded as the `trinity-ios-unsigned` workflow artifact, and for the arm64 simulator
+(`trinity-ios-simulator`). Releases have both: `trinity-ios-unsigned.ipa`, and `trinity-ios-simulator.zip`, which can
+be dragged onto a simulator on an Apple Silicon Mac or uploaded to [Appetize](https://appetize.io) to try the app in
+the browser. The CI starts the simulator build in the iOS Simulator and uploads screenshots and logs
 (`ios-simulator-smoke-test`), see "Testing in the simulator". It has not been run on a device yet.
 
 This document collects what an iPhone version of this fork needs, so the work can be picked up on a Mac.
@@ -24,11 +26,13 @@ A changed patch of a library doesn't rebuild the packages depending on it; that 
 generated code, e.g. ECM's translation loader.
 
 Both scripts build for arm64 devices by default, and for the simulator with `IOS_PLATFORM=simulator` (see
-`tools/ios/platform.sh`), which needs its own prefix and build directory. The simulator architecture is x86_64, as the
-simulator slices of the Qt for iOS binary packages are x86_64 only (the arm64 slices are for devices); x86_64 apps
-run in the simulator on Apple Silicon Macs too. The CI builds both as a matrix on the Intel runner, with separate
-dependency caches (`ios-deps-*` and `ios-simulator-deps-*`); building all dependencies from scratch takes about
-1.5 hours.
+`tools/ios/platform.sh`), which needs its own prefix and build directory. The simulator architecture is arm64, for the
+simulator on Apple Silicon Macs, which is also what Appetize runs. Up to Qt 6.11, the simulator slices of the Qt for
+iOS binary packages were x86_64 only; since Qt 6.12 there are separate packages for devices, the arm64 simulator and
+the x86_64 simulator, which `tools/ios/install-qt.sh` installs (aqtinstall can't yet). Qt 6.12 needs iOS 18 and Xcode
+26. The CI builds both as a matrix, devices on the Intel runner and the simulator on an Apple Silicon one (needed to
+start it), with separate dependency caches (`ios-deps-*` and `ios-simulator-deps-*`); building all dependencies from
+scratch takes about 1.5 hours.
 
 Translations are not in the git repositories of the KDE dependencies, so `build-deps.sh` also downloads their
 release tarballs from download.kde.org and installs the compiled catalogs (`.mo` from `po/`, `.qm` from `poqm/`)
@@ -111,7 +115,7 @@ The settings of the app (QSettings) are in the user defaults of the app on iOS, 
 ## Prerequisites
 
 - A Mac with a current Xcode. iOS apps cannot be built, signed or uploaded from Linux.
-- Qt 6.11 for iOS (Qt online installer or self-built). Qt Positioning, Qt Location, Qt Multimedia (barcode scanner) are needed.
+- Qt 6.12 for iOS (Qt online installer, `tools/ios/install-qt.sh` or self-built). Qt Positioning, Qt Location, Qt Multimedia (barcode scanner) are needed.
 - An Apple Developer Program membership for signing and App Store distribution. Uploading happens from the
   account that owns the App Store listing; see "Publishing" below.
 - A real iPhone for testing (camera, location, file import), the simulator is not enough.
