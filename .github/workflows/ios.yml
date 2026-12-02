@@ -28,21 +28,17 @@ on:
 
 jobs:
   build:
-    # Devices on the Intel runner, as the Apple Silicon ones are frequently not available due to capacity
-    # constraints and Xcode cross-compiles for iOS devices from either. The arm64 simulator app can only be
-    # started on Apple Silicon.
-    runs-on: ${{ matrix.runner }}
+    # Intel runner: the Apple Silicon ones are frequently not available due to capacity constraints, and Xcode
+    # cross-compiles for iOS devices and the arm64 simulator from either. Only starting the simulator app needs
+    # Apple Silicon, see the smoke-test job.
+    runs-on: macos-15-intel
     timeout-minutes: 360
     permissions:
       contents: write # adding the app to a release
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: device
-            runner: macos-15-intel
-          - platform: simulator
-            runner: macos-15
+        platform: [device, simulator]
     env:
       IOS_PLATFORM: ${{ matrix.platform }}
       # The installed dependencies contain absolute paths, so they are built outside of the checkout,
@@ -164,20 +160,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$RELEASE" "ios-artifacts/$ARTIFACT.zip" --clobber --repo "$GITHUB_REPOSITORY"
 
-      - name: Start the app in the simulator
-        if: matrix.platform == 'simulator'
-        # booting a new simulator takes about 6 minutes, but sometimes it hangs
-        timeout-minutes: 20
-        run: tools/ios/simulator-smoke-test.sh ios-build/bin/*.app ios-smoke-test 30
-
-      - name: Upload simulator screenshot and logs
-        if: always() && matrix.platform == 'simulator'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-simulator-smoke-test
-          path: ios-smoke-test
-          if-no-files-found: ignore
-
       - name: Upload build logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -191,3 +173,44 @@ jobs:
             ios-build/src/app/*_plugin_imports*.cpp
             ios-build/src/app/.qt/qml_imports/**
             ios-build/src/app/.qt/info_plist/**
+
+  # The arm64 simulator app only starts on Apple Silicon. Those runners are sometimes not available at all, then this
+  # job fails, but the apps are built and added to the release anyway.
+  smoke-test:
+    needs: build
+    # also when only the app for devices failed to build
+    if: ${{ !cancelled() }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      XCODE: /Applications/Xcode_26.3.app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "$XCODE" && xcodebuild -version
+
+      - name: Download simulator app
+        uses: actions/download-artifact@v4
+        with:
+          name: trinity-ios-simulator
+          path: ios-artifacts
+
+      - name: Unpack simulator app
+        run: |
+          mkdir -p ios-build/bin
+          ditto -x -k ios-artifacts/trinity-ios-simulator.zip ios-build/bin
+          ls ios-build/bin
+
+      - name: Start the app in the simulator
+        # booting a new simulator takes about 6 minutes, but sometimes it hangs
+        timeout-minutes: 20
+        run: tools/ios/simulator-smoke-test.sh ios-build/bin/*.app ios-smoke-test 30
+
+      - name: Upload simulator screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-smoke-test
+          path: ios-smoke-test
+          if-no-files-found: ignore

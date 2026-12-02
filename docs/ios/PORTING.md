@@ -30,9 +30,10 @@ Both scripts build for arm64 devices by default, and for the simulator with `IOS
 simulator on Apple Silicon Macs, which is also what Appetize runs. Up to Qt 6.11, the simulator slices of the Qt for
 iOS binary packages were x86_64 only; since Qt 6.12 there are separate packages for devices, the arm64 simulator and
 the x86_64 simulator, which `tools/ios/install-qt.sh` installs (aqtinstall can't yet). Qt 6.12 needs iOS 18 and Xcode
-26. The CI builds both as a matrix, devices on the Intel runner and the simulator on an Apple Silicon one (needed to
-start it), with separate dependency caches (`ios-deps-*` and `ios-simulator-deps-*`); building all dependencies from
-scratch takes about 1.5 hours.
+26. The CI builds both as a matrix on the Intel runner, which cross-compiles for the arm64 simulator too, with
+separate dependency caches (`ios-deps-*` and `ios-simulator-deps-*`); building all dependencies from scratch takes
+about 1.5 hours. Starting the simulator app needs Apple Silicon, so that is a job of its own, which fails when GitHub
+has no Apple Silicon runner available without holding back the apps.
 
 Translations are not in the git repositories of the KDE dependencies, so `build-deps.sh` also downloads their
 release tarballs from download.kde.org and installs the compiled catalogs (`.mo` from `po/`, `.qm` from `poqm/`)
