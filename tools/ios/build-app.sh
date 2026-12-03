@@ -80,6 +80,24 @@ if [ -f "$app/LaunchScreen.storyboard" ]; then
         --minimum-deployment-target "${deployment_target:-$IOS_DEPLOYMENT_TARGET}" --target-device iphone --target-device ipad
     rm "$app/LaunchScreen.storyboard"
 fi
+# what Xcode adds to Info.plist about the SDK the app was built with, which the Ninja generator doesn't; tools like
+# Appetize tell device and simulator apps apart by DTPlatformName
+plist_set() {
+    /usr/libexec/PlistBuddy -c "Delete :$1" "$app/Info.plist" > /dev/null 2>&1 || true
+    /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$app/Info.plist"
+}
+sdk_version="$(xcrun --sdk "$IOS_SYSROOT" --show-sdk-version)"
+plist_set DTPlatformName "$IOS_SYSROOT"
+plist_set DTPlatformVersion "$(xcrun --sdk "$IOS_SYSROOT" --show-sdk-platform-version)"
+plist_set DTSDKName "$IOS_SYSROOT$sdk_version"
+plist_set DTSDKBuild "$(xcrun --sdk "$IOS_SYSROOT" --show-sdk-build-version)"
+plist_set DTPlatformBuild "$(xcrun --sdk "$IOS_SYSROOT" --show-sdk-build-version)"
+plist_set DTXcode "$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\)\.\([0-9]*\).*/\1\20/p' | awk '{printf "%04d", $1}')"
+plist_set DTXcodeBuild "$(xcodebuild -version | sed -n 's/^Build version //p')"
+plist_set DTCompiler com.apple.compilers.llvm.clang.1_0
+plist_set BuildMachineOSBuild "$(sw_vers -buildVersion)"
+echo "Info.plist: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist"), $(/usr/libexec/PlistBuddy -c 'Print :DTSDKName' "$app/Info.plist")"
+
 # KI18n and Qt find translations in the locale directory of the bundle; only languages the app is translated to are
 # included, from the app's catalogs (built by ki18n_install()) and those of the dependencies (see build-deps.sh)
 rm -rf "$app/locale"

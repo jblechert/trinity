@@ -535,6 +535,12 @@ elseif (IOS)
 
     set(ITINERARY_IOS_BUNDLE_IDENTIFIER "at.blechert.trinity" CACHE STRING "Bundle identifier of the iOS app")
     set(ITINERARY_IOS_DISPLAY_NAME "Trinity" CACHE STRING "Name of the iOS app shown on the home screen")
+    # the platform in Info.plist, the simulator (and services like Appetize) refuse apps built for devices
+    if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        set(ITINERARY_IOS_PLATFORM "iPhoneSimulator")
+    else()
+        set(ITINERARY_IOS_PLATFORM "iPhoneOS")
+    endif()
     set_target_properties(itinerary-app PROPERTIES
         OUTPUT_NAME "itinerary"
         MACOSX_BUNDLE TRUE

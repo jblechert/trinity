@@ -31,7 +31,7 @@
     <true/>
     <key>CFBundleSupportedPlatforms</key>
     <array>
-        <string>iPhoneOS</string>
+        <string>${ITINERARY_IOS_PLATFORM}</string>
     </array>
     <key>MinimumOSVersion</key>
     <string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
