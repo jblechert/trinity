@@ -42,8 +42,8 @@ msgstr "Lizenz: <a href=\"%2\">%1</a>"
 
 #: app/AboutPage.qml:40
 #, kde-format
-msgid "KDE Itinerary uses public transport data from the following sources."
-msgstr ""
+msgid "Trinity uses public transport data from the following sources."
+msgstr "Trinity nutzt Daten zum öffentlichen Verkehr aus den folgenden Quellen."
 "KDE Itinerary nutzt Daten des öffentlichen Personenverkehrs von den "
 "folgenden Quellen."
 
@@ -311,11 +311,12 @@ msgstr "Datei erfolgreich gespeichert."
 #: app/applicationcontroller.cpp:650
 #, kde-format
 msgid ""
-"File was exported with a newer version of Itinerary. Some information might "
-"not be imported correctly."
+"File was exported with a newer version of Trinity or KDE Itinerary. Some "
+"information might not be imported correctly."
 msgstr ""
-"Datei wurde mit einer neueren Version von Itinerary exportiert. Einige "
-"Informationen werden möglicherweise nicht korrekt importiert."
+"Die Datei wurde mit einer neueren Version von Trinity oder KDE Itinerary "
+"exportiert. Einige Informationen werden möglicherweise nicht korrekt "
+"importiert."
 
 #: app/applicationcontroller.cpp:678
 #, kde-format
@@ -1980,8 +1981,8 @@ msgstr "iCal-Termine (*.ics)"
 
 #: app/ImportAction.qml:43 app/MyDataPage.qml:208 app/MyDataPage.qml:229
 #, kde-format
-msgid "KDE Itinerary files (*.itinerary)"
-msgstr "„KDE Itinerary“-Dateien (*.itinerary)"
+msgid "Itinerary files (*.itinerary)"
+msgstr "Itinerary-Dateien (*.itinerary)"
 
 #: app/ImportAction.qml:51
 #, kde-format
@@ -2813,8 +2814,8 @@ msgstr "Matrix-Crypto-Bibliothek."
 #: app/main.cpp:254
 #, kde-format
 msgctxt "@info:shell"
-msgid "Open Itinerary on the given page"
-msgstr "Reiseplan auf der angegebenen Seite öffnen"
+msgid "Open Trinity on the given page"
+msgstr "Trinity auf der angegebenen Seite öffnen"
 
 #: app/main.cpp:260
 #, kde-format
@@ -4427,10 +4428,10 @@ msgstr "Die Abfahrtsbahnhof darf nicht leer sein."
 #: app/TrainEditor.qml:210 app/TrainEditor.qml:310
 #, kde-format
 msgid ""
-"Specifying the departure and arrival location helps Itinerary to find up-to-"
+"Specifying the departure and arrival location helps Trinity to find up-to-"
 "date information for the train this reservation is valid for."
 msgstr ""
-"Den Abfahrts- und Ankunftsort anzugeben, hilft Itinerary, aktuelle "
+"Den Abfahrts- und Ankunftsort anzugeben, hilft Trinity, aktuelle "
 "Informationen über den Zug zu finden, für den diese Reservierung gilt."
 
 #: app/TrainEditor.qml:231 app/TrainEditor.qml:336 app/TrainPage.qml:161
@@ -4982,12 +4983,12 @@ msgstr "Online-Dienste nutzen"
 #: app/WelcomePage.qml:36
 #, kde-format
 msgid ""
-"KDE Itinerary has all features disabled by default that require online "
-"access, such as retrieving live traffic data or weather forecasts. You can "
-"enable all this here, or check the settings for much more finegrained "
-"control over which services to use."
+"Trinity has all features disabled by default that require online access, "
+"such as retrieving live traffic data or weather forecasts. You can enable "
+"all this here, or check the settings for much more finegrained control over "
+"which services to use."
 msgstr ""
-"In KDE Itinerary sind standardmäßig alle Funktionen deaktiviert, die einen "
+"In Trinity sind standardmäßig alle Funktionen deaktiviert, die einen "
 "Online-Zugang erfordern, wie z. B. das Abrufen von Live-Verkehrsdaten oder "
 "Wettervorhersagen. Sie können all diese Funktionen hier aktivieren, oder in "
 "den Einstellungen genau auswählen, welche Dienste Sie nutzen möchten."
