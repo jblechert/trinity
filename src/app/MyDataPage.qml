@@ -205,7 +205,7 @@ FormCard.FormCardPage {
                 // so don't set any filters on Android in order to be able to open everything we can read
                 nameFilters:  Qt.platform.os === "android" ?
                     [i18n("All Files (*.*)")] :
-                    [i18n("KDE Itinerary files (*.itinerary)")]
+                    [i18n("Itinerary files (*.itinerary)")]
                 onAccepted: ImportController.importFromUrl(selectedFile)
             }
         }
@@ -226,7 +226,7 @@ FormCard.FormCardPage {
                 fileMode: FileDialog.SaveFile
                 title: i18n("Export Itinerary Data")
                 currentFolder: QtCore.StandardPaths.writableLocation(QtCore.StandardPaths.DocumentsLocation)
-                nameFilters: [i18n("KDE Itinerary files (*.itinerary)")]
+                nameFilters: [i18n("Itinerary files (*.itinerary)")]
                 onAccepted: ApplicationController.exportToFile(selectedFile)
             }
         }

@@ -37,7 +37,7 @@ FormCard.AboutPage {
     }
 
     FormCard.FormHeader {
-        title: i18n("KDE Itinerary uses public transport data from the following sources.")
+        title: i18n("Trinity uses public transport data from the following sources.")
     }
 
     FormCard.FormCard {

@@ -33,7 +33,7 @@ FormCard.FormCardPage {
         FormCard.FormDelegateSeparator {}
         FormCard.FormSwitchDelegate {
             text: i18n("Use online services")
-            description: i18n("KDE Itinerary has all features disabled by default that require online access, such as retrieving live traffic data or weather forecasts. You can enable all this here, or check the settings for much more finegrained control over which services to use.")
+            description: i18n("Trinity has all features disabled by default that require online access, such as retrieving live traffic data or weather forecasts. You can enable all this here, or check the settings for much more finegrained control over which services to use.")
             icon.name: "globe-symbolic"
             onToggled: {
                 Settings.queryLiveData = checked;
