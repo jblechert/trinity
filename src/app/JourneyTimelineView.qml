@@ -14,8 +14,8 @@ import org.kde.itinerary
 
 /** Journey query results on a vertical time axis.
  *  Each journey is a column, its public transport sections are placed at their departure time
- *  and are as long as they take. This makes it easy to see how journeys relate to each other
- *  and to the current time.
+ *  and are as long as they take, as are walks to, between and from them, in a lighter style.
+ *  This makes it easy to see how journeys relate to each other and to the current time.
  *
  *  Vertical scrolling is left to the containing view, this only scrolls horizontally if needed.
  *
@@ -91,11 +91,18 @@ ColumnLayout {
             || section.mode === JourneySection.IndividualTransport;
     }
 
-    /** Whether @p section of @p journey is shown as a badge: rides on public transport or rented vehicles,
-     *  or the walk if that is all there is.
+    /** Whether @p section is a walk taking long enough to matter, e.g. from the last stop to the destination.
+     *  Same threshold as for KPublicTransport.JourneyHorizontalBar.
+     */
+    function isWalk(section: var): bool {
+        return (section.mode === JourneySection.Walking || section.mode === JourneySection.Transfer) && section.duration > 120;
+    }
+
+    /** Whether @p section of @p journey is shown: rides on public transport or rented vehicles and walks,
+     *  or whatever there is if there are no rides.
      */
     function isShownSection(section: var, journey: var): bool {
-        return root.isRide(section) || !journey.sections.some((s) => root.isRide(s));
+        return root.isRide(section) || root.isWalk(section) || !journey.sections.some((s) => root.isRide(s));
     }
 
     function updateTimeRange(): void {
@@ -376,8 +383,8 @@ ColumnLayout {
                         onClicked: root.journeyClicked(journeyColumn.journey)
                     }
 
-                    // the public transport sections stacked in time order: each one starts at its
-                    // departure time, or right below the previous one if that would overlap
+                    // the sections stacked in time order: each one starts at its departure time,
+                    // or right below the previous one if that would overlap
                     Column {
                         x: Kirigami.Units.smallSpacing
                         width: root.columnWidth - 2 * Kirigami.Units.smallSpacing
@@ -388,8 +395,13 @@ ColumnLayout {
                             delegate: ColumnLayout {
                                 id: sectionItem
 
+                                required property int index
                                 required property var modelData
                                 readonly property var section: sectionItem.modelData
+                                // walks are shown lighter, with times only where the journey starts or ends with them
+                                readonly property bool isWalk: !journeyColumn.isDirect && root.isWalk(sectionItem.section)
+                                readonly property bool showDepartureTime: !sectionItem.isWalk || sectionItem.index === 0
+                                readonly property bool showArrivalTime: !sectionItem.isWalk || sectionItem.index === journeyColumn.journey.sections.length - 1
                                 readonly property bool hasDepartureDelay: sectionItem.section.hasExpectedDepartureTime
                                     && sectionItem.section.expectedDepartureTime.getTime() !== sectionItem.section.scheduledDepartureTime.getTime()
                                 readonly property real badgeTop: root.yFor(root.departureOf(sectionItem.section))
@@ -400,12 +412,13 @@ ColumnLayout {
 
                                 Item {
                                     // pushes the departure time label and badge to the departure time
-                                    Layout.preferredHeight: Math.max(0, sectionItem.badgeTop - departureLabels.implicitHeight - sectionItem.y)
+                                    Layout.preferredHeight: Math.max(0, sectionItem.badgeTop - (departureLabels.visible ? departureLabels.implicitHeight : 0) - sectionItem.y)
                                 }
 
                                 ColumnLayout {
                                     id: departureLabels
 
+                                    visible: sectionItem.showDepartureTime
                                     spacing: 0
                                     Layout.alignment: Qt.AlignHCenter
 
@@ -435,14 +448,20 @@ ColumnLayout {
                                     readonly property bool isDarkTheme: Kirigami.Theme.backgroundColor.hslLightness < 0.4
 
                                     radius: Kirigami.Units.cornerRadius
-                                    color: badge.isRental && badge.rentalNetwork.hasBrandColor ? badge.rentalNetwork.brandColor
+                                    color: sectionItem.isWalk ? "transparent"
+                                        : badge.isRental && badge.rentalNetwork.hasBrandColor ? badge.rentalNetwork.brandColor
                                         : badge.line.hasColor ? badge.line.color : Kirigami.Theme.textColor
+                                    border.width: sectionItem.isWalk ? 1 : 0
+                                    border.color: Kirigami.Theme.disabledTextColor
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: Math.max(badgeContent.implicitHeight + 2 * Kirigami.Units.smallSpacing,
                                         root.yFor(root.arrivalOf(sectionItem.section)) - sectionItem.badgeTop)
 
                                     // same logic as KPublicTransport.TransportNameControl
                                     readonly property color foregroundColor: {
+                                        if (sectionItem.isWalk) {
+                                            return Kirigami.Theme.textColor;
+                                        }
                                         const backgroundIsDark = badge.color.hslLightness < 0.4;
                                         if (badge.line.hasTextColor && (badge.line.textColor.hslLightness >= 0.4) === backgroundIsDark) {
                                             return badge.line.textColor;
@@ -453,21 +472,27 @@ ColumnLayout {
                                         return badge.isDarkTheme ? Kirigami.Theme.backgroundColor : Kirigami.Theme.textColor;
                                     }
 
-                                    ColumnLayout {
+                                    // walks in one line, they are often short
+                                    GridLayout {
                                         id: badgeContent
 
                                         anchors.centerIn: parent
-                                        width: parent.width - 2 * Kirigami.Units.smallSpacing
-                                        spacing: 0
+                                        // walks are centered as a whole, as they don't fill the width
+                                        width: sectionItem.isWalk ? Math.min(badgeContent.implicitWidth, badge.width - 2 * Kirigami.Units.smallSpacing)
+                                            : badge.width - 2 * Kirigami.Units.smallSpacing
+                                        columns: sectionItem.isWalk ? 2 : 1
+                                        rowSpacing: 0
+                                        columnSpacing: Kirigami.Units.smallSpacing
 
                                         KPublicTransport.TransportIcon {
                                             source: sectionItem.section.iconName
                                             isMask: true
                                             color: badge.foregroundColor
-                                            iconHeight: Kirigami.Units.iconSizes.smallMedium
-                                            Layout.alignment: Qt.AlignHCenter
-                                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                            readonly property int size: sectionItem.isWalk ? Kirigami.Units.iconSizes.small : Kirigami.Units.iconSizes.smallMedium
+                                            iconHeight: size
+                                            Layout.alignment: sectionItem.isWalk ? Qt.AlignVCenter : Qt.AlignHCenter
+                                            Layout.preferredWidth: size
+                                            Layout.preferredHeight: size
                                         }
                                         QQC2.Label {
                                             text: sectionItem.section.mode === JourneySection.PublicTransport ? badge.line.name
@@ -475,15 +500,18 @@ ColumnLayout {
                                                 : Localizer.formatDuration(sectionItem.section.duration)
                                             visible: text.length > 0 && !badge.line.hasLogo
                                             color: badge.foregroundColor
-                                            font.weight: Font.DemiBold
-                                            wrapMode: Text.Wrap
-                                            horizontalAlignment: Text.AlignHCenter
+                                            font.pointSize: sectionItem.isWalk ? Kirigami.Theme.smallFont.pointSize : Kirigami.Theme.defaultFont.pointSize
+                                            font.weight: sectionItem.isWalk ? Font.Normal : Font.DemiBold
+                                            wrapMode: sectionItem.isWalk ? Text.NoWrap : Text.Wrap
+                                            elide: Text.ElideRight
+                                            horizontalAlignment: sectionItem.isWalk ? Text.AlignLeft : Text.AlignHCenter
                                             Layout.fillWidth: true
                                         }
                                     }
                                 }
 
                                 QQC2.Label {
+                                    visible: sectionItem.showArrivalTime
                                     text: Localizer.formatTime(sectionItem.section, sectionItem.section.hasExpectedArrivalTime ? "expectedArrivalTime" : "scheduledArrivalTime")
                                     color: sectionItem.section.arrivalDelay > 0 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.textColor
                                     font.weight: Font.DemiBold
