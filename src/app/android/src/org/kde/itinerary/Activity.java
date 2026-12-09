@@ -28,6 +28,12 @@ public class Activity extends QtActivity
     public native void importFromIntent(Intent data);
 
     @Override
+    public void onCreate(Bundle savedInstanceState) {
+        MainThreadWatchdog.start(this);
+        super.onCreate(savedInstanceState);
+    }
+
+    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         importFromIntent(intent);
